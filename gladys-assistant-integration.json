@@ -1,0 +1,137 @@
+{
+  "manifest_version": 1,
+  "type": "provider",
+  "name": "Forum Topics",
+  "description": {
+    "en": "Dashboard widget with the latest forum topics, and a scene trigger for each new topic.",
+    "fr": "Widget des derniers sujets d'un forum, et déclencheur de scène pour chaque nouveau sujet."
+  },
+  "version": "1.0.0",
+  "docker_image": "ghcr.io/jeanbruder/gladys-forum-topics:1.0.0",
+  "gladys_version": ">=5.1.0",
+  "config_schema": [
+    {
+      "key": "intro",
+      "type": "section",
+      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "description": {
+        "en": "Pick the forum to watch. Discourse forums work with their base URL; any other forum works through its RSS or Atom feed. No account needed.",
+        "fr": "Choisissez le forum à surveiller. Un forum Discourse se configure avec son URL de base ; tout autre forum fonctionne via son flux RSS ou Atom. Aucun compte requis."
+      }
+    },
+    {
+      "key": "source_type",
+      "type": "select",
+      "label": { "en": "Forum type", "fr": "Type de forum" },
+      "required": true,
+      "default": "discourse",
+      "options": [
+        {
+          "value": "discourse",
+          "label": { "en": "Discourse (base URL)", "fr": "Discourse (URL de base)" }
+        },
+        { "value": "feed", "label": { "en": "RSS / Atom feed", "fr": "Flux RSS / Atom" } }
+      ]
+    },
+    {
+      "key": "forum_url",
+      "type": "string",
+      "label": { "en": "Forum URL", "fr": "URL du forum" },
+      "description": {
+        "en": "Discourse: the forum base URL. RSS / Atom: the full feed URL (new topics).",
+        "fr": "Discourse : l'URL de base du forum. RSS / Atom : l'URL complète du flux (nouveaux sujets)."
+      },
+      "placeholder": { "en": "https://forum.example.com", "fr": "https://forum.exemple.fr" },
+      "required": true,
+      "default": "https://community.gladysassistant.com"
+    },
+    {
+      "key": "poll_interval_minutes",
+      "type": "number",
+      "label": { "en": "Check interval (min)", "fr": "Intervalle de vérification (min)" },
+      "description": {
+        "en": "How often the forum is checked, in minutes.",
+        "fr": "Fréquence de vérification du forum, en minutes."
+      },
+      "required": false,
+      "default": 5,
+      "min": 1,
+      "max": 1440
+    }
+  ],
+  "actions": [
+    {
+      "key": "check_now",
+      "label": { "en": "Check the forum now", "fr": "Vérifier le forum maintenant" },
+      "timeout_seconds": 30
+    }
+  ],
+  "scene_triggers": [
+    {
+      "key": "new_topic",
+      "label": { "en": "New forum topic", "fr": "Nouveau sujet du forum" },
+      "description": {
+        "en": "A new topic was posted on the watched forum.",
+        "fr": "Un nouveau sujet a été publié sur le forum surveillé."
+      },
+      "fields": [
+        {
+          "key": "category",
+          "type": "string",
+          "label": { "en": "Category", "fr": "Catégorie" },
+          "description": {
+            "en": "Exact category name. Leave empty for any category.",
+            "fr": "Nom exact de la catégorie. Laisser vide pour toutes."
+          }
+        },
+        {
+          "key": "author",
+          "type": "string",
+          "label": { "en": "Author", "fr": "Auteur" },
+          "description": {
+            "en": "Exact author name. Leave empty for any author.",
+            "fr": "Nom exact de l'auteur. Laisser vide pour tous."
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "title",
+          "type": "string",
+          "label": { "en": "Topic title", "fr": "Titre du sujet" }
+        },
+        { "key": "url", "type": "string", "label": { "en": "Topic URL", "fr": "URL du sujet" } },
+        { "key": "category", "type": "string", "label": { "en": "Category", "fr": "Catégorie" } },
+        { "key": "author", "type": "string", "label": { "en": "Author", "fr": "Auteur" } },
+        {
+          "key": "created_at",
+          "type": "string",
+          "label": { "en": "Creation date", "fr": "Date de création" }
+        },
+        { "key": "excerpt", "type": "string", "label": { "en": "Excerpt", "fr": "Extrait" } }
+      ]
+    }
+  ],
+  "widgets": [
+    {
+      "key": "latest_topics",
+      "label": { "en": "Forum topics", "fr": "Sujets du forum" },
+      "description": {
+        "en": "The most recent topics of the watched forum.",
+        "fr": "Les sujets les plus récents du forum surveillé."
+      },
+      "icon": "message-circle",
+      "settings": [
+        {
+          "key": "max_items",
+          "type": "number",
+          "label": { "en": "Topics shown", "fr": "Sujets affichés" },
+          "required": false,
+          "default": 5,
+          "min": 1,
+          "max": 8
+        }
+      ]
+    }
+  ]
+}
