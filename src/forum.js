@@ -344,3 +344,20 @@ export function fetchTopics(config, options = {}) {
     ? fetchFeed(config.forum_url, options)
     : fetchDiscourse(config.forum_url, options);
 }
+
+/** Username of the account an API key belongs to (best effort: null on any failure). */
+export async function fetchCurrentUsername(config, { fetchImpl = fetch } = {}) {
+  try {
+    const url = parseForumUrl(config.forum_url);
+    if (url.protocol !== 'https:') return null;
+    const data = await fetchJson(
+      `${discourseBase(url)}/session/current.json`,
+      fetchImpl,
+      authHeaders(config),
+    );
+    const name = data?.current_user?.username;
+    return typeof name === 'string' && name ? name : null;
+  } catch {
+    return null;
+  }
+}

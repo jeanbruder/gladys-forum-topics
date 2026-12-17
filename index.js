@@ -6,6 +6,8 @@
 
 import { GladysIntegration, logger } from '@gladysassistant/integration-sdk';
 import { normalizeConfig } from './src/config.js';
+import { KeyStore, withStoredKey } from './src/keystore.js';
+import { createLinking } from './src/linking.js';
 import { StateStore } from './src/state.js';
 import { ForumWatcher } from './src/watcher.js';
 import { createWidgets } from './src/widgets.js';
@@ -14,8 +16,21 @@ const gladys = new GladysIntegration();
 const store = new StateStore();
 let config = normalizeConfig();
 
-const watcher = new ForumWatcher({ gladys, store, getConfig: () => config });
-const widgets = createWidgets({ store, watcher, getConfig: () => config });
+const keys = new KeyStore();
+
+const effectiveConfig = () => withStoredKey(config, keys);
+
+const watcher = new ForumWatcher({ gladys, store, getConfig: effectiveConfig });
+const widgets = createWidgets({ store, watcher, getConfig: effectiveConfig });
+const linking = createLinking({ keys, watcher, getConfig: effectiveConfig });
+
+// --- Forum account linking (no command line) ---------------------------------
+gladys.onOAuthAuthorizeUrl((key) => {
+  if (key !== 'discourse_account') throw new Error(`Unknown field: ${key}`);
+  return linking.authorizeUrl();
+});
+gladys.onAction('link_account', (fields) => linking.link(fields));
+gladys.onAction('unlink_account', () => linking.unlink());
 
 // --- Widget content ----------------------------------------------------------
 for (const [key, widget] of Object.entries(widgets)) {
@@ -68,6 +83,7 @@ gladys.on('connected', async () => {
   try {
     config = normalizeConfig(await gladys.getConfig());
     await store.load();
+    await keys.load();
     await watcher.start();
   } catch (err) {
     logger.error('Post-connection initialization failed', err);

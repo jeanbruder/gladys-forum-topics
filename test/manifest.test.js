@@ -20,7 +20,10 @@ const manifest = JSON.parse(
 const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 
 test('config_schema defaults mirror DEFAULT_CONFIG', () => {
-  const fields = manifest.config_schema.filter((f) => f.type !== 'section');
+  // A section and an account_link button store no value.
+  const fields = manifest.config_schema.filter(
+    (f) => !['section', 'account_link'].includes(f.type),
+  );
   for (const field of fields.filter((f) => 'default' in f)) {
     assert.equal(field.default, DEFAULT_CONFIG[field.key], `default of ${field.key}`);
   }

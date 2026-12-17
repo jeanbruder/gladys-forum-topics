@@ -50,29 +50,29 @@ Variables disponibles : `title`, `url`, `category`, `author`, `created_at`,
 Soyez notifié quand les sujets que votre compte du forum suit (surveillés ou
 suivis) reçoivent de nouvelles réponses, avec un extrait de la dernière réponse.
 
-1. **Obtenez une clé API utilisateur en lecture seule** (Node.js 22+ sur votre
-   ordinateur, depuis le dossier du dépôt) :
-   - `node scripts/discourse-user-api-key.mjs request https://votre-forum`
-     affiche une adresse : ouvrez-la dans votre navigateur, connectez-vous et
-     cliquez sur **Autoriser**.
-   - Le navigateur est alors redirigé vers `discourse://auth_redirect?payload=...`
-     et ne peut pas l'ouvrir : c'est normal. Copiez la valeur de `payload` (ou
-     l'adresse complète) depuis la barre d'adresse.
-   - `node scripts/discourse-user-api-key.mjs decrypt "<payload>"` affiche votre clé.
-   - Supprimez le fichier `.discourse-key-request.json` créé. Ne le partagez jamais.
-2. Dans l'onglet **Configuration**, activez **Surveiller les sujets suivis**,
-   collez la **Clé API utilisateur** et, c'est recommandé, renseignez **Mon pseudo
-   sur le forum** pour que vos propres réponses ne notifient jamais.
+1. **Reliez votre compte du forum** (sans ligne de commande), dans l'onglet
+   **Configuration**, section « Sujets suivis » :
+   - Cliquez sur **Connecter** : le forum s'ouvre dans un nouvel onglet. Connectez-vous
+     si besoin, puis cliquez sur **Autoriser**.
+   - Le forum affiche un bloc de texte (le code d'autorisation) : copiez-le en entier.
+   - Revenez dans Gladys, cliquez sur **Terminer la liaison**, collez le code et validez.
+     Le message confirme votre pseudo. La demande est valable une heure.
+   - Le bouton **Délier mon compte** supprime la clé de l'intégration (vous pouvez aussi
+     la révoquer dans les préférences du forum, onglet Applications).
+   - Option avancée : coller une clé à la main dans **Clé API utilisateur**
+     (`node scripts/discourse-user-api-key.mjs request https://votre-forum`).
+2. Activez **Surveiller les sujets suivis** et enregistrez. Votre pseudo est
+   retrouvé automatiquement pour que vos propres réponses ne notifient jamais (vous
+   pouvez le forcer dans **Mon pseudo sur le forum**).
 3. Ajoutez le widget **Sujets suivis** à un tableau de bord et utilisez le
    déclencheur de scène **Sujet suivi mis à jour** (filtres : catégorie, auteur
    de la réponse). Variables : `title`, `url` (ouvre le sujet à la dernière
    réponse), `category`, `author`, `created_at`, `new_posts`, `excerpt`.
 
 Si la clé est refusée, l'écran de configuration l'indique et l'intégration
-continue d'annoncer les nouveaux sujets. Un forum qui n'autorise pas l'adresse
-`discourse://auth_redirect` pour les clés API utilisateur demande à son
-administrateur de l'autoriser, ou de vous fournir une clé API administrateur
-(renseignez alors **Pseudo de l'API administrateur**).
+continue d'annoncer les nouveaux sujets. Si le forum refuse la demande de clé
+utilisateur, demandez à son administrateur de l'autoriser, ou de vous fournir une
+clé API administrateur (renseignez alors **Pseudo de l'API administrateur**).
 
 ## Bon à savoir
 

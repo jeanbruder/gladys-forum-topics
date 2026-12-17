@@ -90,9 +90,18 @@
         "fr": "Sujets suivis"
       },
       "description": {
-        "en": "Optional, Discourse only. Get notified of new replies in the topics your forum account follows (watching or tracking). It needs a user API key: see the documentation.",
-        "fr": "Facultatif, Discourse uniquement. Soyez notifié des nouvelles réponses dans les sujets que votre compte du forum suit (surveillés ou suivis). Une clé API utilisateur est nécessaire : voir la documentation."
+        "en": "Optional, Discourse only. Get notified of new replies in the topics your forum account follows (watching or tracking). To link your account: 1) click Connect below and authorize on the forum, 2) copy the code the forum shows, 3) paste it in \"Finish linking\" at the bottom of this screen. No command line needed.",
+        "fr": "Facultatif, Discourse uniquement. Soyez notifié des nouvelles réponses dans les sujets que votre compte du forum suit (surveillés ou suivis). Pour relier votre compte : 1) cliquez sur Connecter ci-dessous et autorisez sur le forum, 2) copiez le code affiché par le forum, 3) collez-le dans « Terminer la liaison » en bas de cet écran. Aucune ligne de commande."
       }
+    },
+    {
+      "key": "discourse_account",
+      "type": "account_link",
+      "label": {
+        "en": "Forum account",
+        "fr": "Compte du forum"
+      },
+      "required": false
     },
     {
       "key": "follow_enabled",
@@ -112,8 +121,8 @@
         "fr": "Clé API utilisateur"
       },
       "description": {
-        "en": "Read-only key of your forum account. It is only sent over https.",
-        "fr": "Clé en lecture seule de votre compte du forum. Elle n'est envoyée qu'en https."
+        "en": "Optional: only to paste a key by hand. Not needed once the account is linked with the Connect button.",
+        "fr": "Facultatif : uniquement pour coller une clé à la main. Inutile une fois le compte relié avec le bouton Connecter."
       },
       "required": false
     },
@@ -150,6 +159,37 @@
       "label": {
         "en": "Check the forum now",
         "fr": "Vérifier le forum maintenant"
+      },
+      "timeout_seconds": 30
+    },
+    {
+      "key": "link_account",
+      "label": {
+        "en": "Finish linking",
+        "fr": "Terminer la liaison"
+      },
+      "timeout_seconds": 60,
+      "fields": [
+        {
+          "key": "payload",
+          "type": "string",
+          "label": {
+            "en": "Code shown by the forum",
+            "fr": "Code affiché par le forum"
+          },
+          "description": {
+            "en": "Paste the whole text the forum displayed after you clicked Authorize.",
+            "fr": "Collez tout le texte affiché par le forum après avoir cliqué sur Autoriser."
+          },
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "unlink_account",
+      "label": {
+        "en": "Unlink my account",
+        "fr": "Délier mon compte"
       },
       "timeout_seconds": 30
     }

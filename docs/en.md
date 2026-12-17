@@ -45,27 +45,28 @@ Available variables: `title`, `url`, `category`, `author`, `created_at`,
 Get notified when the topics your forum account follows (watching or tracking)
 receive new replies, with an excerpt of the last reply.
 
-1. **Get a read-only user API key** (Node.js 22+ on your computer, from the
-   repository folder):
-   - `node scripts/discourse-user-api-key.mjs request https://your-forum` prints
-     an address: open it in your browser, log in and click **Authorize**.
-   - The browser is then sent to `discourse://auth_redirect?payload=...` and
-     cannot open it: that is normal. Copy the `payload` value (or the whole
-     address) from the address bar.
-   - `node scripts/discourse-user-api-key.mjs decrypt "<payload>"` prints your key.
-   - Delete the `.discourse-key-request.json` file it created. Never share it.
-2. In the **Configuration** tab, turn on **Watch followed topics**, paste the
-   **User API key** and, recommended, fill **My forum username** so that your own
-   replies never notify.
+1. **Link your forum account** (no command line), in the **Configuration** tab,
+   "Followed topics" section:
+   - Click **Connect**: the forum opens in a new tab. Log in if needed, then click
+     **Authorize**.
+   - The forum displays a block of text (the authorization code): copy all of it.
+   - Back in Gladys, click **Finish linking**, paste the code and confirm. The message
+     shows your username. The request is valid for one hour.
+   - **Unlink my account** deletes the key from the integration (you can also revoke it
+     in your forum preferences, Apps tab).
+   - Advanced: paste a key by hand in **User API key**
+     (`node scripts/discourse-user-api-key.mjs request https://your-forum`).
+2. Turn on **Watch followed topics** and save. Your username is found automatically
+   so that your own replies never notify (you can force it in **My forum username**).
 3. Add the **Followed topics** widget to a dashboard, and use the scene trigger
    **Followed topic updated** (filters: category, last replier). Variables:
    `title`, `url` (opens the topic at the last reply), `category`, `author`,
    `created_at`, `new_posts`, `excerpt`.
 
 If the key is refused, the Configuration screen shows it and the integration
-keeps announcing new topics. A forum that does not allow the
-`discourse://auth_redirect` address for user API keys needs its administrator
-to allow it, or to give you an admin API key (then fill **Admin API username**).
+keeps announcing new topics. If the forum refuses the user key
+request, ask its administrator to allow it, or to give you an admin API key (then
+fill **Admin API username**).
 
 ## Good to know
 
