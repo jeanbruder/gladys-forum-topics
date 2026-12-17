@@ -4,6 +4,8 @@ All notable changes to this integration are documented here.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-17
+
 ### Added
 
 - Dashboard widget listing the latest forum topics (Discourse JSON API, or any RSS / Atom feed).
@@ -14,3 +16,6 @@ All notable changes to this integration are documented here.
 ### Fixed
 
 - A topic with an invalid date no longer makes the whole read fail.
+
+[Unreleased]: https://github.com/jeanbruder/gladys-forum-topics/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/jeanbruder/gladys-forum-topics/releases/tag/v1.1.0
