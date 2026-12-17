@@ -3,7 +3,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { DEFAULT_CONFIG } from '../src/config.js';
-import { NEW_TOPIC_TRIGGER, WIDGET_KEY, toEventData } from '../src/watcher.js';
+import {
+  FOLLOWED_WIDGET_KEY,
+  NEW_TOPIC_TRIGGER,
+  UPDATED_TOPIC_TRIGGER,
+  WIDGET_KEY,
+  toEventData,
+  toUpdateEventData,
+} from '../src/watcher.js';
+import { followed, topic as makeTopic } from './helpers.js';
 import { topic } from './helpers.js';
 
 const manifest = JSON.parse(
@@ -12,8 +20,12 @@ const manifest = JSON.parse(
 const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 
 test('config_schema defaults mirror DEFAULT_CONFIG', () => {
-  for (const field of manifest.config_schema.filter((f) => f.type !== 'section')) {
+  const fields = manifest.config_schema.filter((f) => f.type !== 'section');
+  for (const field of fields.filter((f) => 'default' in f)) {
     assert.equal(field.default, DEFAULT_CONFIG[field.key], `default of ${field.key}`);
+  }
+  for (const field of fields) {
+    assert.ok(field.key in DEFAULT_CONFIG, `${field.key} has a default in src/config.js`);
   }
 });
 
@@ -67,4 +79,22 @@ test('catalog description length is 10-100 characters per language', () => {
 test('versions agree between package.json, manifest and docker image', () => {
   assert.equal(pkg.version, manifest.version);
   assert.ok(manifest.docker_image.endsWith(`:${manifest.version}`));
+});
+
+test('the update trigger and the followed widget are declared, with matching variables', () => {
+  const trigger = manifest.scene_triggers.find((t) => t.key === UPDATED_TOPIC_TRIGGER);
+  assert.ok(trigger, 'topic_updated declared');
+  const data = toUpdateEventData(followed(1, 3), { delta: 2, author: 'bob', excerpt: 'x' });
+  for (const variable of trigger.variables)
+    assert.ok(variable.key in data, `variable ${variable.key} is sent`);
+  for (const field of trigger.fields)
+    assert.ok(field.key in data, `filter ${field.key} matches a payload key`);
+  assert.ok(manifest.widgets.some((w) => w.key === FOLLOWED_WIDGET_KEY));
+  assert.ok(makeTopic);
+});
+
+test('the API key is a secret field and never has a default', () => {
+  const field = manifest.config_schema.find((f) => f.key === 'api_key');
+  assert.equal(field.type, 'secret');
+  assert.ok(!('default' in field));
 });

@@ -45,6 +45,35 @@ forums en `https`.
 Variables disponibles : `title`, `url`, `category`, `author`, `created_at`,
 `excerpt` (à lire sous la forme `{{triggerEvent.data.<nom>}}`).
 
+## Sujets suivis (facultatif, Discourse uniquement)
+
+Soyez notifié quand les sujets que votre compte du forum suit (surveillés ou
+suivis) reçoivent de nouvelles réponses, avec un extrait de la dernière réponse.
+
+1. **Obtenez une clé API utilisateur en lecture seule** (Node.js 22+ sur votre
+   ordinateur, depuis le dossier du dépôt) :
+   - `node scripts/discourse-user-api-key.mjs request https://votre-forum`
+     affiche une adresse : ouvrez-la dans votre navigateur, connectez-vous et
+     cliquez sur **Autoriser**.
+   - Le navigateur est alors redirigé vers `discourse://auth_redirect?payload=...`
+     et ne peut pas l'ouvrir : c'est normal. Copiez la valeur de `payload` (ou
+     l'adresse complète) depuis la barre d'adresse.
+   - `node scripts/discourse-user-api-key.mjs decrypt "<payload>"` affiche votre clé.
+   - Supprimez le fichier `.discourse-key-request.json` créé. Ne le partagez jamais.
+2. Dans l'onglet **Configuration**, activez **Surveiller les sujets suivis**,
+   collez la **Clé API utilisateur** et, c'est recommandé, renseignez **Mon pseudo
+   sur le forum** pour que vos propres réponses ne notifient jamais.
+3. Ajoutez le widget **Sujets suivis** à un tableau de bord et utilisez le
+   déclencheur de scène **Sujet suivi mis à jour** (filtres : catégorie, auteur
+   de la réponse). Variables : `title`, `url` (ouvre le sujet à la dernière
+   réponse), `category`, `author`, `created_at`, `new_posts`, `excerpt`.
+
+Si la clé est refusée, l'écran de configuration l'indique et l'intégration
+continue d'annoncer les nouveaux sujets. Un forum qui n'autorise pas l'adresse
+`discourse://auth_redirect` pour les clés API utilisateur demande à son
+administrateur de l'autoriser, ou de vous fournir une clé API administrateur
+(renseignez alors **Pseudo de l'API administrateur**).
+
 ## Bon à savoir
 
 - **L'installation est silencieuse.** La première lecture enregistre
@@ -57,3 +86,10 @@ Variables disponibles : `title`, `url`, `category`, `author`, `created_at`,
   plus récents sont annoncés.
 - Si le forum est injoignable, l'écran de configuration en indique la raison et
   l'intégration réessaie à l'intervalle suivant.
+- Les sujets suivis sont ceux que vous surveillez ou suivez ; les sujets que
+  vous avez créés sont en général surveillés aussi. Un sujet que vous commencez
+  à suivre est enregistré silencieusement : seules ses réponses suivantes notifient.
+- Votre clé API est stockée par Gladys, envoyée uniquement en `https`, et jamais
+  vers une redirection. Une clé API utilisateur inutilisée longtemps est révoquée
+  par le forum (180 jours par défaut) ; l'intégration l'utilise à chaque vérification.
+- L'extrait est fait au mieux : s'il est illisible, la notification part sans lui.

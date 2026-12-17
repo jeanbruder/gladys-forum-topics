@@ -22,3 +22,13 @@ export async function tmpStore() {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'forum-test-'));
   return new StateStore(dir);
 }
+
+export function followed(id, postsCount, extra = {}) {
+  return {
+    ...topic(id, 5),
+    postsCount,
+    lastPostedAt: new Date(NOW - 0.2 * 3_600_000).toISOString(),
+    lastPoster: 'bob',
+    ...extra,
+  };
+}

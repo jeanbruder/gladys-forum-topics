@@ -13,7 +13,12 @@ const USER_AGENT = 'GladysForumTopics/1.0 (+Gladys Assistant external integratio
 const CATEGORY_CACHE_MS = 60 * 60 * 1000;
 
 /** Thrown for any failure the user can act on (bad URL, HTTP error, bad payload). */
-export class ForumError extends Error {}
+export class ForumError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status;
+  }
+}
 
 /**
  * Validate the configured URL. Only http(s) is accepted: the integration never
@@ -37,22 +42,37 @@ export function parseForumUrl(raw) {
   return url;
 }
 
-async function fetchText(url, fetchImpl, accept) {
+async function fetchText(url, fetchImpl, accept, headers = {}) {
+  const authenticated = Object.keys(headers).length > 0;
   let response;
   try {
     response = await fetchImpl(url, {
-      headers: { 'User-Agent': USER_AGENT, Accept: accept },
+      headers: { 'User-Agent': USER_AGENT, Accept: accept, ...headers },
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      redirect: 'follow',
+      // Custom auth headers are NOT stripped on a cross-origin redirect: never follow one.
+      redirect: authenticated ? 'manual' : 'follow',
     });
   } catch (err) {
     throw new ForumError(`Forum unreachable: ${err?.cause?.code ?? err?.message ?? err}`);
   }
+  if (authenticated && response.status >= 300 && response.status < 400) {
+    const target = response.headers?.get?.('location') ?? 'another address';
+    throw new ForumError(
+      `The forum redirects to ${target}: set the final forum URL in the configuration`,
+      response.status,
+    );
+  }
   if (response.status === 429) {
-    throw new ForumError('The forum is rate limiting requests (HTTP 429), will retry later');
+    throw new ForumError('The forum is rate limiting requests (HTTP 429), will retry later', 429);
+  }
+  if (authenticated && (response.status === 401 || response.status === 403)) {
+    throw new ForumError(
+      `Access refused (HTTP ${response.status}): check the API key and its "read" scope`,
+      response.status,
+    );
   }
   if (!response.ok) {
-    throw new ForumError(`The forum answered HTTP ${response.status}`);
+    throw new ForumError(`The forum answered HTTP ${response.status}`, response.status);
   }
   const body = await response.text();
   if (body.length > MAX_BODY_BYTES) {
@@ -60,6 +80,28 @@ async function fetchText(url, fetchImpl, accept) {
   }
   return body;
 }
+
+async function fetchJson(url, fetchImpl, headers) {
+  const body = await fetchText(url, fetchImpl, 'application/json', headers);
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new ForumError('Not a Discourse forum: the answer is not JSON');
+  }
+}
+
+/** Headers of an authenticated request: a user API key, or an admin key + username. */
+export function authHeaders(config) {
+  if (!config.api_key) return {};
+  return config.api_username
+    ? { 'Api-Key': config.api_key, 'Api-Username': config.api_username }
+    : { 'User-Api-Key': config.api_key };
+}
+
+const toIso = (value) => {
+  const time = Date.parse(value);
+  return Number.isNaN(time) ? '' : new Date(time).toISOString();
+};
 
 // ----------------------------- Discourse --------------------------------------
 
@@ -100,40 +142,105 @@ export function resetCategoryCache() {
   categoryCache.clear();
 }
 
+function mapTopics(data, categories, base) {
+  const rawTopics = data?.topic_list?.topics;
+  if (!Array.isArray(rawTopics)) {
+    throw new ForumError('Not a Discourse forum: unexpected topic list payload');
+  }
+  const users = new Map((data.users ?? []).map((user) => [user.id, user.username]));
+  return rawTopics
+    .filter((topic) => topic.archetype !== 'private_message' && topic.visible !== false)
+    .map((topic) => {
+      const createdAt = toIso(topic.created_at);
+      return {
+        id: String(topic.id),
+        title: toPlainText(topic.fancy_title ?? topic.title),
+        url: `${base}/t/${encodeURIComponent(topic.slug ?? 'topic')}/${topic.id}`,
+        category: categories.get(topic.category_id) ?? '',
+        // The first poster is the original poster.
+        author: users.get(topic.posters?.[0]?.user_id) ?? '',
+        createdAt,
+        excerpt: toPlainText(topic.excerpt ?? ''),
+        // Activity, used for the followed topics.
+        postsCount: Number(topic.highest_post_number ?? topic.posts_count ?? 0),
+        lastPostedAt: toIso(topic.last_posted_at) || createdAt,
+        lastPoster: topic.last_poster_username ?? '',
+      };
+    })
+    .filter((topic) => topic.title && topic.createdAt);
+}
+
 /**
  * Read the latest topics of a Discourse forum, newest created first.
  * @param {string} forumUrl base URL of the forum
  */
 export async function fetchDiscourse(forumUrl, { fetchImpl = fetch, now = Date.now() } = {}) {
   const base = discourseBase(parseForumUrl(forumUrl));
-  const body = await fetchText(`${base}/latest.json?order=created`, fetchImpl, 'application/json');
-  let data;
-  try {
-    data = JSON.parse(body);
-  } catch {
-    throw new ForumError('Not a Discourse forum: /latest.json did not return JSON');
+  const data = await fetchJson(`${base}/latest.json?order=created`, fetchImpl);
+  const categories = await discourseCategories(base, fetchImpl, now);
+  return mapTopics(data, categories, base).sort(
+    (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
+  );
+}
+
+/**
+ * Topics the user follows (watching or tracking), most recently active first.
+ * Needs an API key; it is only ever sent over https, and never to a redirect.
+ */
+export async function fetchFollowed(config, { fetchImpl = fetch, now = Date.now() } = {}) {
+  const url = parseForumUrl(config.forum_url);
+  const headers = authHeaders(config);
+  if (Object.keys(headers).length === 0) {
+    throw new ForumError('Followed topics need an API key: see the documentation');
   }
-  const rawTopics = data?.topic_list?.topics;
-  if (!Array.isArray(rawTopics)) {
-    throw new ForumError('Not a Discourse forum: unexpected /latest.json payload');
+  if (url.protocol !== 'https:') {
+    throw new ForumError('An API key is only sent over https: use an https forum URL');
   }
-  const users = new Map((data.users ?? []).map((user) => [user.id, user.username]));
+  const base = discourseBase(url);
   const categories = await discourseCategories(base, fetchImpl, now);
 
-  return rawTopics
-    .filter((topic) => topic.archetype !== 'private_message' && topic.visible !== false)
-    .map((topic) => ({
-      id: String(topic.id),
-      title: toPlainText(topic.fancy_title ?? topic.title),
-      url: `${base}/t/${encodeURIComponent(topic.slug ?? 'topic')}/${topic.id}`,
-      category: categories.get(topic.category_id) ?? '',
-      // The first poster is the original poster.
-      author: users.get(topic.posters?.[0]?.user_id) ?? '',
-      createdAt: new Date(topic.created_at).toISOString(),
-      excerpt: toPlainText(topic.excerpt ?? ''),
-    }))
-    .filter((topic) => topic.title && !Number.isNaN(Date.parse(topic.createdAt)))
-    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  let lists;
+  try {
+    lists = [
+      await fetchJson(
+        `${base}/filter.json?q=${encodeURIComponent('in:watching,tracking')}`,
+        fetchImpl,
+        headers,
+      ),
+    ];
+  } catch (err) {
+    // Older Discourse without the /filter route: the two state lists do the same.
+    if (err.status !== 404 && err.status !== 422) throw err;
+    lists = [];
+    for (const state of ['watching', 'tracking']) {
+      lists.push(await fetchJson(`${base}/latest.json?state=${state}`, fetchImpl, headers));
+    }
+  }
+  const byId = new Map();
+  for (const list of lists) {
+    for (const topic of mapTopics(list, categories, base)) byId.set(topic.id, topic);
+  }
+  return [...byId.values()].sort((a, b) => Date.parse(b.lastPostedAt) - Date.parse(a.lastPostedAt));
+}
+
+/**
+ * Author and excerpt of the last reply of a topic. Best effort: null on any failure.
+ * @param {{ id: string, url: string, postsCount: number }} topic
+ */
+export async function fetchPostExcerpt(config, topic, { fetchImpl = fetch } = {}) {
+  try {
+    const base = discourseBase(parseForumUrl(config.forum_url));
+    const data = await fetchJson(
+      `${base}/t/${encodeURIComponent(topic.id)}/${topic.postsCount}.json`,
+      fetchImpl,
+      authHeaders(config),
+    );
+    const post = (data?.post_stream?.posts ?? []).find((p) => p.post_number === topic.postsCount);
+    if (!post) return null;
+    return { author: post.username ?? '', excerpt: clip(toPlainText(post.cooked ?? ''), 300) };
+  } catch {
+    return null;
+  }
 }
 
 // ----------------------------- RSS / Atom -------------------------------------

@@ -5,3 +5,7 @@ npm-debug.log*
 data/
 *.log
 .DS_Store
+
+# Discourse user API key request (private key)
+.discourse-key-request.json
+*.pem

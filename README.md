@@ -4,6 +4,7 @@ External integration for [Gladys Assistant](https://gladysassistant.com) (5.1+):
 
 - a **dashboard widget** listing the latest topics of a forum;
 - a **scene trigger** fired for every new topic (`{{triggerEvent.data.title}}`, `url`, `category`, `author`, `created_at`, `excerpt`).
+- a **followed topics** mode (Discourse): scene trigger `topic_updated` and a widget, with a user API key (`scripts/discourse-user-api-key.mjs`).
 
 Works with Discourse forums (base URL) and any forum exposing an RSS / Atom feed.
 

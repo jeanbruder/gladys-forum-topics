@@ -13,7 +13,10 @@
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Getting started",
+        "fr": "Pour commencer"
+      },
       "description": {
         "en": "Pick the forum to watch. Discourse forums work with their base URL; any other forum works through its RSS or Atom feed. No account needed.",
         "fr": "Choisissez le forum à surveiller. Un forum Discourse se configure avec son URL de base ; tout autre forum fonctionne via son flux RSS ou Atom. Aucun compte requis."
@@ -22,33 +25,54 @@
     {
       "key": "source_type",
       "type": "select",
-      "label": { "en": "Forum type", "fr": "Type de forum" },
+      "label": {
+        "en": "Forum type",
+        "fr": "Type de forum"
+      },
       "required": true,
       "default": "discourse",
       "options": [
         {
           "value": "discourse",
-          "label": { "en": "Discourse (base URL)", "fr": "Discourse (URL de base)" }
+          "label": {
+            "en": "Discourse (base URL)",
+            "fr": "Discourse (URL de base)"
+          }
         },
-        { "value": "feed", "label": { "en": "RSS / Atom feed", "fr": "Flux RSS / Atom" } }
+        {
+          "value": "feed",
+          "label": {
+            "en": "RSS / Atom feed",
+            "fr": "Flux RSS / Atom"
+          }
+        }
       ]
     },
     {
       "key": "forum_url",
       "type": "string",
-      "label": { "en": "Forum URL", "fr": "URL du forum" },
+      "label": {
+        "en": "Forum URL",
+        "fr": "URL du forum"
+      },
       "description": {
         "en": "Discourse: the forum base URL. RSS / Atom: the full feed URL (new topics).",
         "fr": "Discourse : l'URL de base du forum. RSS / Atom : l'URL complète du flux (nouveaux sujets)."
       },
-      "placeholder": { "en": "https://forum.example.com", "fr": "https://forum.exemple.fr" },
+      "placeholder": {
+        "en": "https://forum.example.com",
+        "fr": "https://forum.exemple.fr"
+      },
       "required": true,
       "default": "https://community.gladysassistant.com"
     },
     {
       "key": "poll_interval_minutes",
       "type": "number",
-      "label": { "en": "Check interval (min)", "fr": "Intervalle de vérification (min)" },
+      "label": {
+        "en": "Check interval (min)",
+        "fr": "Intervalle de vérification (min)"
+      },
       "description": {
         "en": "How often the forum is checked, in minutes.",
         "fr": "Fréquence de vérification du forum, en minutes."
@@ -57,19 +81,86 @@
       "default": 5,
       "min": 1,
       "max": 1440
+    },
+    {
+      "key": "follow",
+      "type": "section",
+      "label": {
+        "en": "Followed topics",
+        "fr": "Sujets suivis"
+      },
+      "description": {
+        "en": "Optional, Discourse only. Get notified of new replies in the topics your forum account follows (watching or tracking). It needs a user API key: see the documentation.",
+        "fr": "Facultatif, Discourse uniquement. Soyez notifié des nouvelles réponses dans les sujets que votre compte du forum suit (surveillés ou suivis). Une clé API utilisateur est nécessaire : voir la documentation."
+      }
+    },
+    {
+      "key": "follow_enabled",
+      "type": "boolean",
+      "label": {
+        "en": "Watch followed topics",
+        "fr": "Surveiller les sujets suivis"
+      },
+      "required": false,
+      "default": false
+    },
+    {
+      "key": "api_key",
+      "type": "secret",
+      "label": {
+        "en": "User API key",
+        "fr": "Clé API utilisateur"
+      },
+      "description": {
+        "en": "Read-only key of your forum account. It is only sent over https.",
+        "fr": "Clé en lecture seule de votre compte du forum. Elle n'est envoyée qu'en https."
+      },
+      "required": false
+    },
+    {
+      "key": "my_username",
+      "type": "string",
+      "label": {
+        "en": "My forum username",
+        "fr": "Mon pseudo sur le forum"
+      },
+      "description": {
+        "en": "Your own replies never notify. Leave empty to be notified of them too.",
+        "fr": "Vos propres réponses ne notifient jamais. Laissez vide pour en être aussi notifié."
+      },
+      "required": false
+    },
+    {
+      "key": "api_username",
+      "type": "string",
+      "label": {
+        "en": "Admin API username",
+        "fr": "Pseudo de l'API administrateur"
+      },
+      "description": {
+        "en": "Only if you use an admin API key (your own forum). Empty with a user API key.",
+        "fr": "Uniquement avec une clé API administrateur (votre propre forum). Vide avec une clé API utilisateur."
+      },
+      "required": false
     }
   ],
   "actions": [
     {
       "key": "check_now",
-      "label": { "en": "Check the forum now", "fr": "Vérifier le forum maintenant" },
+      "label": {
+        "en": "Check the forum now",
+        "fr": "Vérifier le forum maintenant"
+      },
       "timeout_seconds": 30
     }
   ],
   "scene_triggers": [
     {
       "key": "new_topic",
-      "label": { "en": "New forum topic", "fr": "Nouveau sujet du forum" },
+      "label": {
+        "en": "New forum topic",
+        "fr": "Nouveau sujet du forum"
+      },
       "description": {
         "en": "A new topic was posted on the watched forum.",
         "fr": "Un nouveau sujet a été publié sur le forum surveillé."
@@ -78,7 +169,10 @@
         {
           "key": "category",
           "type": "string",
-          "label": { "en": "Category", "fr": "Catégorie" },
+          "label": {
+            "en": "Category",
+            "fr": "Catégorie"
+          },
           "description": {
             "en": "Exact category name. Leave empty for any category.",
             "fr": "Nom exact de la catégorie. Laisser vide pour toutes."
@@ -87,7 +181,10 @@
         {
           "key": "author",
           "type": "string",
-          "label": { "en": "Author", "fr": "Auteur" },
+          "label": {
+            "en": "Author",
+            "fr": "Auteur"
+          },
           "description": {
             "en": "Exact author name. Leave empty for any author.",
             "fr": "Nom exact de l'auteur. Laisser vide pour tous."
@@ -98,24 +195,156 @@
         {
           "key": "title",
           "type": "string",
-          "label": { "en": "Topic title", "fr": "Titre du sujet" }
+          "label": {
+            "en": "Topic title",
+            "fr": "Titre du sujet"
+          }
         },
-        { "key": "url", "type": "string", "label": { "en": "Topic URL", "fr": "URL du sujet" } },
-        { "key": "category", "type": "string", "label": { "en": "Category", "fr": "Catégorie" } },
-        { "key": "author", "type": "string", "label": { "en": "Author", "fr": "Auteur" } },
+        {
+          "key": "url",
+          "type": "string",
+          "label": {
+            "en": "Topic URL",
+            "fr": "URL du sujet"
+          }
+        },
+        {
+          "key": "category",
+          "type": "string",
+          "label": {
+            "en": "Category",
+            "fr": "Catégorie"
+          }
+        },
+        {
+          "key": "author",
+          "type": "string",
+          "label": {
+            "en": "Author",
+            "fr": "Auteur"
+          }
+        },
         {
           "key": "created_at",
           "type": "string",
-          "label": { "en": "Creation date", "fr": "Date de création" }
+          "label": {
+            "en": "Creation date",
+            "fr": "Date de création"
+          }
         },
-        { "key": "excerpt", "type": "string", "label": { "en": "Excerpt", "fr": "Extrait" } }
+        {
+          "key": "excerpt",
+          "type": "string",
+          "label": {
+            "en": "Excerpt",
+            "fr": "Extrait"
+          }
+        }
+      ]
+    },
+    {
+      "key": "topic_updated",
+      "label": {
+        "en": "Followed topic updated",
+        "fr": "Sujet suivi mis à jour"
+      },
+      "description": {
+        "en": "A topic followed by your forum account received new replies.",
+        "fr": "Un sujet suivi par votre compte du forum a reçu de nouvelles réponses."
+      },
+      "fields": [
+        {
+          "key": "category",
+          "type": "string",
+          "label": {
+            "en": "Category",
+            "fr": "Catégorie"
+          },
+          "description": {
+            "en": "Exact category name. Leave empty for any category.",
+            "fr": "Nom exact de la catégorie. Laisser vide pour toutes."
+          }
+        },
+        {
+          "key": "author",
+          "type": "string",
+          "label": {
+            "en": "Last replier",
+            "fr": "Auteur de la réponse"
+          },
+          "description": {
+            "en": "Exact username of the replier. Leave empty for anyone.",
+            "fr": "Pseudo exact de l'auteur de la réponse. Laisser vide pour tous."
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "title",
+          "type": "string",
+          "label": {
+            "en": "Topic title",
+            "fr": "Titre du sujet"
+          }
+        },
+        {
+          "key": "url",
+          "type": "string",
+          "label": {
+            "en": "Link to the last reply",
+            "fr": "Lien vers la dernière réponse"
+          }
+        },
+        {
+          "key": "category",
+          "type": "string",
+          "label": {
+            "en": "Category",
+            "fr": "Catégorie"
+          }
+        },
+        {
+          "key": "author",
+          "type": "string",
+          "label": {
+            "en": "Last replier",
+            "fr": "Auteur de la réponse"
+          }
+        },
+        {
+          "key": "created_at",
+          "type": "string",
+          "label": {
+            "en": "Reply date",
+            "fr": "Date de la réponse"
+          }
+        },
+        {
+          "key": "new_posts",
+          "type": "string",
+          "label": {
+            "en": "New replies",
+            "fr": "Nouvelles réponses"
+          }
+        },
+        {
+          "key": "excerpt",
+          "type": "string",
+          "label": {
+            "en": "Reply excerpt",
+            "fr": "Extrait de la réponse"
+          }
+        }
       ]
     }
   ],
   "widgets": [
     {
       "key": "latest_topics",
-      "label": { "en": "Forum topics", "fr": "Sujets du forum" },
+      "label": {
+        "en": "Forum topics",
+        "fr": "Sujets du forum"
+      },
       "description": {
         "en": "The most recent topics of the watched forum.",
         "fr": "Les sujets les plus récents du forum surveillé."
@@ -125,7 +354,36 @@
         {
           "key": "max_items",
           "type": "number",
-          "label": { "en": "Topics shown", "fr": "Sujets affichés" },
+          "label": {
+            "en": "Topics shown",
+            "fr": "Sujets affichés"
+          },
+          "required": false,
+          "default": 5,
+          "min": 1,
+          "max": 8
+        }
+      ]
+    },
+    {
+      "key": "followed_topics",
+      "label": {
+        "en": "Followed topics",
+        "fr": "Sujets suivis"
+      },
+      "description": {
+        "en": "Topics followed by your forum account, most recently active first.",
+        "fr": "Sujets suivis par votre compte du forum, les plus récemment actifs d'abord."
+      },
+      "icon": "bell",
+      "settings": [
+        {
+          "key": "max_items",
+          "type": "number",
+          "label": {
+            "en": "Topics shown",
+            "fr": "Sujets affichés"
+          },
           "required": false,
           "default": 5,
           "min": 1,

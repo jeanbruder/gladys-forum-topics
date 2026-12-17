@@ -40,6 +40,33 @@ Links are only shown for `https` forums.
 Available variables: `title`, `url`, `category`, `author`, `created_at`,
 `excerpt` (read as `{{triggerEvent.data.<name>}}`).
 
+## Followed topics (optional, Discourse only)
+
+Get notified when the topics your forum account follows (watching or tracking)
+receive new replies, with an excerpt of the last reply.
+
+1. **Get a read-only user API key** (Node.js 22+ on your computer, from the
+   repository folder):
+   - `node scripts/discourse-user-api-key.mjs request https://your-forum` prints
+     an address: open it in your browser, log in and click **Authorize**.
+   - The browser is then sent to `discourse://auth_redirect?payload=...` and
+     cannot open it: that is normal. Copy the `payload` value (or the whole
+     address) from the address bar.
+   - `node scripts/discourse-user-api-key.mjs decrypt "<payload>"` prints your key.
+   - Delete the `.discourse-key-request.json` file it created. Never share it.
+2. In the **Configuration** tab, turn on **Watch followed topics**, paste the
+   **User API key** and, recommended, fill **My forum username** so that your own
+   replies never notify.
+3. Add the **Followed topics** widget to a dashboard, and use the scene trigger
+   **Followed topic updated** (filters: category, last replier). Variables:
+   `title`, `url` (opens the topic at the last reply), `category`, `author`,
+   `created_at`, `new_posts`, `excerpt`.
+
+If the key is refused, the Configuration screen shows it and the integration
+keeps announcing new topics. A forum that does not allow the
+`discourse://auth_redirect` address for user API keys needs its administrator
+to allow it, or to give you an admin API key (then fill **Admin API username**).
+
 ## Good to know
 
 - **Installing is silent.** The first read only records the topics that already
@@ -51,3 +78,10 @@ Available variables: `title`, `url`, `category`, `author`, `created_at`,
   newest ones are announced.
 - If the forum is unreachable, the Configuration screen shows the reason and the
   integration keeps trying at the next interval.
+- Followed topics are the ones you watch or track; topics you created are
+  usually watched too. A topic you start following is recorded silently: only
+  its next replies notify.
+- Your API key is stored by Gladys, only sent over `https`, and never to a
+  redirect. A user API key that is not used for a long time is revoked by the
+  forum (180 days by default); the integration uses it at every check.
+- The excerpt is best effort: if it cannot be read, the notification is sent without it.

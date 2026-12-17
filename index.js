@@ -15,7 +15,7 @@ const store = new StateStore();
 let config = normalizeConfig();
 
 const watcher = new ForumWatcher({ gladys, store, getConfig: () => config });
-const widgets = createWidgets({ store, watcher });
+const widgets = createWidgets({ store, watcher, getConfig: () => config });
 
 // --- Widget content ----------------------------------------------------------
 for (const [key, widget] of Object.entries(widgets)) {
@@ -29,13 +29,30 @@ gladys.onAction('check_now', async () => {
     throw new Error(result.error);
   }
   const count = store.state.latest.length;
+  const followed = result.followed;
+  const followedEn = !followed
+    ? ''
+    : !followed.ok
+      ? ` Followed topics: ${followed.error}.`
+      : followed.baseline
+        ? ` ${store.state.followed.latest.length} followed topic(s) recorded.`
+        : ` ${followed.announced} followed topic update(s) announced.`;
+  const followedFr = !followed
+    ? ''
+    : !followed.ok
+      ? ` Sujets suivis : ${followed.error}.`
+      : followed.baseline
+        ? ` ${store.state.followed.latest.length} sujet(s) suivi(s) enregistré(s).`
+        : ` ${followed.announced} mise(s) à jour de sujets suivis annoncée(s).`;
   return {
-    en: result.baseline
-      ? `Forum reachable, ${count} existing topic(s) recorded (no notification).`
-      : `Forum reachable, ${result.announced} new topic(s) announced.`,
-    fr: result.baseline
-      ? `Forum joignable, ${count} sujet(s) existant(s) enregistré(s) (aucune notification).`
-      : `Forum joignable, ${result.announced} nouveau(x) sujet(s) annoncé(s).`,
+    en:
+      (result.baseline
+        ? `Forum reachable, ${count} existing topic(s) recorded (no notification).`
+        : `Forum reachable, ${result.announced} new topic(s) announced.`) + followedEn,
+    fr:
+      (result.baseline
+        ? `Forum joignable, ${count} sujet(s) existant(s) enregistré(s) (aucune notification).`
+        : `Forum joignable, ${result.announced} nouveau(x) sujet(s) annoncé(s).`) + followedFr,
   };
 });
 
