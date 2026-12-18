@@ -4,6 +4,8 @@ All notable changes to this integration are documented here.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-18
+
 ### Added
 
 - Integration cover image.
@@ -22,5 +24,6 @@ All notable changes to this integration are documented here.
 
 - A topic with an invalid date no longer makes the whole read fail.
 
-[Unreleased]: https://github.com/jeanbruder/gladys-forum-topics/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/jeanbruder/gladys-forum-topics/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/jeanbruder/gladys-forum-topics/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/jeanbruder/gladys-forum-topics/releases/tag/v1.1.0
