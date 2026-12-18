@@ -4,6 +4,11 @@ All notable changes to this integration are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- The "Forum topics" widget is now a single chronological feed: new topics and, when the forum account is linked, the replies in the followed topics, each one marked (blue "New" / green "Reply" badge, always shown, whatever the age).
+- The 24 h counters are now two left aligned tiles above the list, with the Gladys icons `plus-circle` and `corner-down-right`, instead of a right aligned row.
+
 ## [1.2.0] - 2026-12-18
 
 ### Added

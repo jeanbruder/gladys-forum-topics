@@ -4,10 +4,10 @@ import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
 import { ForumError, authHeaders, fetchFollowed, fetchPostExcerpt } from '../src/forum.js';
 import { MAX_EVENTS_PER_CHECK, UPDATED_TOPIC_TRIGGER, ForumWatcher } from '../src/watcher.js';
-import { buildFollowedContent, createWidgets } from '../src/widgets.js';
+import { buildContent, buildFollowedContent, createWidgets } from '../src/widgets.js';
 import { normalizeConfig } from '../src/config.js';
 import { emptyState } from '../src/state.js';
-import { NOW, followed, tmpStore, topic } from './helpers.js';
+import { NOW, followed, listOf, tilesOf, tmpStore, topic } from './helpers.js';
 
 const base = {
   forum_url: 'https://forum.test',
@@ -315,10 +315,10 @@ test('the followed widget is a valid card-list, or an explicit text', async () =
     now: NOW,
   });
   assert.deepEqual(validateWidgetContent(content), []);
-  const [list1] = content.components;
+  const list1 = listOf(content);
   assert.ok(list1.items[0].links[0].url.endsWith('/t/topic-1/1/5'));
   assert.equal(list1.items[0].badge.color, 'success');
-  assert.equal(list1.items[1].badge, undefined);
+  assert.equal(list1.items[1].badge.color, 'success', 'a reply stays marked whatever its age');
   for (const [config, state, error] of [
     [normalizeConfig({ ...base, follow_enabled: false }), t.store.state, null],
     [
@@ -346,10 +346,10 @@ test('the followed widget triggers a check on a cold start', async () => {
     getConfig: () => normalizeConfig(base),
   });
   const content = await widgets.followed_topics.get({ settings: {} });
-  assert.equal(content.components[0].type, 'card-list');
+  assert.equal(listOf(content).type, 'card-list');
 });
 
-test('a new topic and a reply are told apart, with the same colors and icons in the summary', () => {
+test('a new topic and a reply are told apart, with the same colors and icons in the tiles', () => {
   const state = {
     ...emptyState(),
     followed: {
@@ -363,22 +363,67 @@ test('a new topic and a reply are told apart, with the same colors and icons in 
   };
   const content = buildFollowedContent({ config: normalizeConfig(base), state, now: NOW });
   assert.deepEqual(validateWidgetContent(content), []);
-  const [list, summary] = content.components;
 
-  const [fresh, reply, old] = list.items;
+  const [fresh, reply, old] = listOf(content).items;
   assert.equal(fresh.badge.text.fr, 'Nouveau');
   assert.equal(fresh.badge.color, 'info');
   assert.equal(reply.badge.text.fr, 'Réponse');
   assert.equal(reply.badge.color, 'success');
   assert.equal(reply.subtitle.fr, 'Réponse de bob · Général');
   assert.equal(reply.subtitle.en, 'Reply by bob · Général');
-  assert.equal(old.badge, undefined, 'older than a day: no badge');
+  assert.equal(old.badge.color, 'success');
 
-  assert.equal(summary.type, 'status');
-  const [newRow, replyRow] = summary.items;
-  assert.deepEqual([newRow.icon, newRow.color, newRow.value], ['plus-circle', 'info', 1]);
+  const [newTile, replyTile] = tilesOf(content);
+  assert.deepEqual([newTile.icon, newTile.color, newTile.value], ['plus-circle', 'info', 1]);
   assert.deepEqual(
-    [replyRow.icon, replyRow.color, replyRow.value],
+    [replyTile.icon, replyTile.color, replyTile.value],
     ['corner-down-right', 'success', 1],
   );
+  assert.equal(content.components.at(-1).type, 'card-list');
+});
+
+test('the main widget is one feed: new topics and replies, newest first, a replied topic once', () => {
+  const state = {
+    ...emptyState(),
+    latest: [
+      topic(10, 1), // new, 1 h ago
+      topic(11, 30), // new, 30 h ago, replied below
+      topic(12, 100),
+    ],
+    followed: {
+      ...emptyState().followed,
+      latest: [
+        followed(11, 5, { lastPoster: 'bob' }), // reply 12 min ago on topic 11
+        followed(20, 3, {
+          lastPoster: 'carol',
+          lastPostedAt: new Date(NOW - 2 * 3_600_000).toISOString(),
+        }),
+      ],
+    },
+  };
+  const on = normalizeConfig(base);
+  const content = buildContent({ state, config: on, now: NOW });
+  assert.deepEqual(validateWidgetContent(content), []);
+  const items = listOf(content).items;
+  assert.deepEqual(
+    items.map((i) => [i.title, i.badge.text.fr]),
+    [
+      ['Topic 11', 'Réponse'],
+      ['Topic 10', 'Nouveau'],
+      ['Topic 20', 'Réponse'],
+      ['Topic 12', 'Nouveau'],
+    ],
+  );
+  const [newTile, replyTile] = tilesOf(content);
+  assert.equal(newTile.value, 1);
+  assert.equal(replyTile.value, 2);
+
+  // Not watched: only the new topics, no reply tile.
+  const off = buildContent({
+    state,
+    config: normalizeConfig({ ...base, follow_enabled: false }),
+    now: NOW,
+  });
+  assert.equal(listOf(off).items.length, 3);
+  assert.equal(tilesOf(off).length, 1);
 });

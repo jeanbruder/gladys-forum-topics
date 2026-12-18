@@ -70,7 +70,7 @@ fill **Admin API username**).
 
 ## Good to know
 
-- **New topic or reply?** In the widgets, a new topic has a blue "New" badge and a reply a green "Reply" badge (with its author as subtitle). The summary under the list uses the same colors with the Gladys icons.
+- **New topic or reply?** In the widgets, a new topic has a blue "New" badge and a reply a green "Reply" badge (with its author as subtitle). The two tiles above the list count the last 24 hours, with the same colors and the Gladys icons. With a linked forum account, the "Forum topics" widget also lists the replies in your followed topics.
 - **Installing is silent.** The first read only records the topics that already
   exist: you are notified of topics posted after that, never of the existing ones.
 - Changing the forum URL or the forum type starts a new silent baseline.

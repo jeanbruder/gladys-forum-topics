@@ -5,10 +5,12 @@
 //   followed_topics  the topics followed by the user's account, by activity
 //
 // A new topic and a reply look different everywhere, with the same vocabulary:
-//   new topic  blue  (info)     badge "New"   status icon plus-circle
-//   reply      green (success)  badge "Reply" status icon corner-down-right
+//   new topic  blue  (info)     badge "New"   tile icon plus-circle
+//   reply      green (success)  badge "Reply" tile icon corner-down-right
 // A card-list item cannot carry an icon (only a badge): the Gladys icons are
-// shown by the `status` summary under the list, in the same colors.
+// shown by the two tiles above the list, in the same colors.
+// The "latest_topics" widget is one chronological feed: the new topics and, when
+// the forum account is linked, the replies in the followed topics.
 // -----------------------------------------------------------------------------
 
 import { WIDGET_COLORS } from '@gladysassistant/integration-sdk';
@@ -22,12 +24,12 @@ const LIST_MAX_ITEMS = 8; // card-list "list" display limit
 const NEW_BADGE = { text: { en: 'New', fr: 'Nouveau' }, color: WIDGET_COLORS.INFO };
 const REPLY_BADGE = { text: { en: 'Reply', fr: 'Réponse' }, color: WIDGET_COLORS.SUCCESS };
 
-const NEW_ROW = {
+const NEW_TILE = {
   label: { en: 'New topics (24 h)', fr: 'Nouveaux sujets (24 h)' },
   icon: 'plus-circle',
   color: WIDGET_COLORS.INFO,
 };
-const REPLY_ROW = {
+const REPLY_TILE = {
   label: { en: 'Replies (24 h)', fr: 'Réponses (24 h)' },
   icon: 'corner-down-right',
   color: WIDGET_COLORS.SUCCESS,
@@ -40,7 +42,7 @@ const isReply = (topic) => topic.postsCount > 1;
 const openLink = (url) =>
   url.startsWith('https://') ? [{ url, label: { en: 'Open', fr: 'Ouvrir' } }] : [];
 
-function toCard(topic, now) {
+function toCard(topic) {
   const card = {
     title: clip(topic.title, 60),
     date: topic.createdAt,
@@ -53,37 +55,56 @@ function toCard(topic, now) {
   if (topic.excerpt) {
     card.description = clip(topic.excerpt, 2000);
   }
-  if (isFresh(topic.createdAt, now)) {
-    card.badge = NEW_BADGE;
-  }
+  card.badge = NEW_BADGE;
   return card;
 }
 
-function toFollowedCard(topic, now) {
-  const reply = isReply(topic);
+/** A reply card (followed topic); a followed topic without reply is shown as a new topic. */
+function toFollowedCard(topic) {
+  if (!isReply(topic)) {
+    return { ...toCard(topic), date: topic.lastPostedAt };
+  }
   const card = {
     title: clip(topic.title, 60),
     date: topic.lastPostedAt,
     // Opens the topic at its last reply.
     links: openLink(`${topic.url}/${topic.postsCount}`),
+    badge: REPLY_BADGE,
   };
-  if (reply && topic.lastPoster) {
-    card.subtitle = {
-      en: clip([`Reply by ${topic.lastPoster}`, topic.category].filter(Boolean).join(' · '), 60),
-      fr: clip([`Réponse de ${topic.lastPoster}`, topic.category].filter(Boolean).join(' · '), 60),
-    };
-  } else {
-    const subtitle = [topic.category, topic.author].filter(Boolean).join(' · ');
-    if (subtitle) card.subtitle = clip(subtitle, 60);
-  }
-  if (isFresh(topic.lastPostedAt, now)) {
-    card.badge = reply ? REPLY_BADGE : NEW_BADGE;
+  const by = (prefix) =>
+    clip([`${prefix} ${topic.lastPoster}`, topic.category].filter(Boolean).join(' · '), 60);
+  if (topic.lastPoster) {
+    card.subtitle = { en: by('Reply by'), fr: by('Réponse de') };
+  } else if (topic.category) {
+    card.subtitle = clip(topic.category, 60);
   }
   return card;
 }
 
-/** Summary rows (the only place where Gladys icons can be shown), same colors as the badges. */
-const summary = (rows) => ({ type: 'status', items: rows });
+/** The two tiles (Gladys icons) counting what happened in the last 24 h, as a left aligned set. */
+const tiles = (newCount, replyCount) => {
+  const result = [{ type: 'value', value: newCount, ...NEW_TILE }];
+  if (replyCount !== null) result.push({ type: 'value', value: replyCount, ...REPLY_TILE });
+  return result;
+};
+
+/**
+ * The feed of the main widget: new topics, plus the replies in the followed topics when
+ * they are watched, newest first. A topic that got replies is shown once, as a reply.
+ */
+function feed({ state, config }) {
+  const withReplies = Boolean(config?.follow_enabled) && config.source_type === 'discourse';
+  const replies = withReplies ? state.followed.latest.filter(isReply) : [];
+  const replied = new Set(replies.map((t) => t.id));
+  const entries = [
+    ...state.latest
+      .filter((t) => !replied.has(t.id))
+      .map((topic) => ({ kind: 'new', topic, at: topic.createdAt })),
+    ...replies.map((topic) => ({ kind: 'reply', topic, at: topic.lastPostedAt })),
+  ];
+  entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  return { entries, withReplies };
+}
 
 const text = (message) => ({
   ttl_seconds: 60,
@@ -97,8 +118,15 @@ function maxItems(settings) {
     : DEFAULT_MAX_ITEMS;
 }
 
-export function buildContent({ state, settings = {}, lastError = null, now = Date.now() }) {
-  if (state.latest.length === 0) {
+export function buildContent({
+  state,
+  config = null,
+  settings = {},
+  lastError = null,
+  now = Date.now(),
+}) {
+  const { entries, withReplies } = feed({ state, config });
+  if (entries.length === 0) {
     return text(
       lastError
         ? {
@@ -108,17 +136,18 @@ export function buildContent({ state, settings = {}, lastError = null, now = Dat
         : { en: 'No topic yet.', fr: 'Aucun sujet pour le moment.' },
     );
   }
+  const fresh = (kind) => entries.filter((e) => e.kind === kind && isFresh(e.at, now)).length;
   return {
     ttl_seconds: 120,
     components: [
+      ...tiles(fresh('new'), withReplies ? fresh('reply') : null),
       {
         type: 'card-list',
         display: 'list',
-        items: state.latest.slice(0, maxItems(settings)).map((t) => toCard(t, now)),
+        items: entries
+          .slice(0, maxItems(settings))
+          .map((e) => (e.kind === 'reply' ? toFollowedCard(e.topic) : toCard(e.topic))),
       },
-      summary([
-        { ...NEW_ROW, value: state.latest.filter((t) => isFresh(t.createdAt, now)).length },
-      ]),
     ],
   };
 }
@@ -147,24 +176,17 @@ export function buildFollowedContent({
         : { en: 'No followed topic.', fr: 'Aucun sujet suivi.' },
     );
   }
+  const fresh = (reply) =>
+    followed.latest.filter((t) => isReply(t) === reply && isFresh(t.lastPostedAt, now)).length;
   return {
     ttl_seconds: 120,
     components: [
+      ...tiles(fresh(false), fresh(true)),
       {
         type: 'card-list',
         display: 'list',
-        items: followed.latest.slice(0, maxItems(settings)).map((t) => toFollowedCard(t, now)),
+        items: followed.latest.slice(0, maxItems(settings)).map((t) => toFollowedCard(t)),
       },
-      summary([
-        {
-          ...NEW_ROW,
-          value: followed.latest.filter((t) => !isReply(t) && isFresh(t.lastPostedAt, now)).length,
-        },
-        {
-          ...REPLY_ROW,
-          value: followed.latest.filter((t) => isReply(t) && isFresh(t.lastPostedAt, now)).length,
-        },
-      ]),
     ],
   };
 }
@@ -178,7 +200,12 @@ export function createWidgets({ store, watcher, getConfig = () => ({}) }) {
         if (store.state.latest.length === 0 && !store.state.checkedAt) {
           await watcher.check();
         }
-        return buildContent({ state: store.state, settings, lastError: watcher.lastError });
+        return buildContent({
+          state: store.state,
+          config: getConfig(),
+          settings,
+          lastError: watcher.lastError,
+        });
       },
     },
     [FOLLOWED_WIDGET_KEY]: {

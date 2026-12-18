@@ -32,3 +32,7 @@ export function followed(id, postsCount, extra = {}) {
     ...extra,
   };
 }
+
+/** The card-list and the tiles of a widget content. */
+export const listOf = (content) => content.components.find((c) => c.type === 'card-list');
+export const tilesOf = (content) => content.components.filter((c) => c.type === 'value');
