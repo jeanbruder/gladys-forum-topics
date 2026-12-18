@@ -76,6 +76,7 @@ clé API administrateur (renseignez alors **Pseudo de l'API administrateur**).
 
 ## Bon à savoir
 
+- **Nouveau sujet ou réponse ?** Dans les widgets, un nouveau sujet porte un badge bleu « Nouveau » et une réponse un badge vert « Réponse » (avec son auteur en sous-titre). Le résumé sous la liste reprend les mêmes couleurs avec les icônes de Gladys.
 - **L'installation est silencieuse.** La première lecture enregistre
   seulement les sujets déjà présents : vous êtes notifié des sujets publiés
   ensuite, jamais des sujets existants.

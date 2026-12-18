@@ -24,6 +24,12 @@ test('the topics list is a valid card-list', () => {
   assert.equal(list.items[1].badge, undefined, 'older than a day: no "new" badge');
   assert.equal(list.items[2].links.length, 0, 'http links are not allowed by the core');
   assert.ok(list.items[0].title.length <= 60);
+  const summary = content.components[1];
+  assert.equal(summary.type, 'status');
+  assert.deepEqual(
+    [summary.items[0].icon, summary.items[0].color, summary.items[0].value],
+    ['plus-circle', 'info', 2],
+  );
 });
 
 test('max_items bounds the list (1 to 8)', () => {

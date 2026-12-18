@@ -4,6 +4,11 @@ All notable changes to this integration are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- Integration cover image.
+- Widgets tell a new topic from a reply: blue "New" badge, green "Reply" badge (with the replier in the subtitle), and a summary under the list with the Gladys icons `plus-circle` and `corner-down-right` in the same colors.
+
 ## [1.1.0] - 2026-12-17
 
 ### Added

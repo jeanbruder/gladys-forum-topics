@@ -3,6 +3,12 @@
 // They only read the caches kept by the watcher: no network call here.
 //   latest_topics    the latest created topics
 //   followed_topics  the topics followed by the user's account, by activity
+//
+// A new topic and a reply look different everywhere, with the same vocabulary:
+//   new topic  blue  (info)     badge "New"   status icon plus-circle
+//   reply      green (success)  badge "Reply" status icon corner-down-right
+// A card-list item cannot carry an icon (only a badge): the Gladys icons are
+// shown by the `status` summary under the list, in the same colors.
 // -----------------------------------------------------------------------------
 
 import { WIDGET_COLORS } from '@gladysassistant/integration-sdk';
@@ -12,6 +18,24 @@ import { FOLLOWED_WIDGET_KEY, WIDGET_KEY } from './watcher.js';
 const FRESH_BADGE_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_MAX_ITEMS = 5;
 const LIST_MAX_ITEMS = 8; // card-list "list" display limit
+
+const NEW_BADGE = { text: { en: 'New', fr: 'Nouveau' }, color: WIDGET_COLORS.INFO };
+const REPLY_BADGE = { text: { en: 'Reply', fr: 'Réponse' }, color: WIDGET_COLORS.SUCCESS };
+
+const NEW_ROW = {
+  label: { en: 'New topics (24 h)', fr: 'Nouveaux sujets (24 h)' },
+  icon: 'plus-circle',
+  color: WIDGET_COLORS.INFO,
+};
+const REPLY_ROW = {
+  label: { en: 'Replies (24 h)', fr: 'Réponses (24 h)' },
+  icon: 'corner-down-right',
+  color: WIDGET_COLORS.SUCCESS,
+};
+
+const isFresh = (iso, now) => now - Date.parse(iso) < FRESH_BADGE_MS;
+// A followed topic whose last post is its first one has no reply yet.
+const isReply = (topic) => topic.postsCount > 1;
 
 const openLink = (url) =>
   url.startsWith('https://') ? [{ url, label: { en: 'Open', fr: 'Ouvrir' } }] : [];
@@ -29,28 +53,37 @@ function toCard(topic, now) {
   if (topic.excerpt) {
     card.description = clip(topic.excerpt, 2000);
   }
-  if (now - Date.parse(topic.createdAt) < FRESH_BADGE_MS) {
-    card.badge = { text: { en: 'New', fr: 'Nouveau' }, color: WIDGET_COLORS.INFO };
+  if (isFresh(topic.createdAt, now)) {
+    card.badge = NEW_BADGE;
   }
   return card;
 }
 
 function toFollowedCard(topic, now) {
+  const reply = isReply(topic);
   const card = {
     title: clip(topic.title, 60),
     date: topic.lastPostedAt,
     // Opens the topic at its last reply.
     links: openLink(`${topic.url}/${topic.postsCount}`),
   };
-  const subtitle = [topic.category, topic.lastPoster].filter(Boolean).join(' · ');
-  if (subtitle) {
-    card.subtitle = clip(subtitle, 60);
+  if (reply && topic.lastPoster) {
+    card.subtitle = {
+      en: clip([`Reply by ${topic.lastPoster}`, topic.category].filter(Boolean).join(' · '), 60),
+      fr: clip([`Réponse de ${topic.lastPoster}`, topic.category].filter(Boolean).join(' · '), 60),
+    };
+  } else {
+    const subtitle = [topic.category, topic.author].filter(Boolean).join(' · ');
+    if (subtitle) card.subtitle = clip(subtitle, 60);
   }
-  if (now - Date.parse(topic.lastPostedAt) < FRESH_BADGE_MS) {
-    card.badge = { text: { en: 'Active', fr: 'Actif' }, color: WIDGET_COLORS.SUCCESS };
+  if (isFresh(topic.lastPostedAt, now)) {
+    card.badge = reply ? REPLY_BADGE : NEW_BADGE;
   }
   return card;
 }
+
+/** Summary rows (the only place where Gladys icons can be shown), same colors as the badges. */
+const summary = (rows) => ({ type: 'status', items: rows });
 
 const text = (message) => ({
   ttl_seconds: 60,
@@ -83,6 +116,9 @@ export function buildContent({ state, settings = {}, lastError = null, now = Dat
         display: 'list',
         items: state.latest.slice(0, maxItems(settings)).map((t) => toCard(t, now)),
       },
+      summary([
+        { ...NEW_ROW, value: state.latest.filter((t) => isFresh(t.createdAt, now)).length },
+      ]),
     ],
   };
 }
@@ -119,6 +155,16 @@ export function buildFollowedContent({
         display: 'list',
         items: followed.latest.slice(0, maxItems(settings)).map((t) => toFollowedCard(t, now)),
       },
+      summary([
+        {
+          ...NEW_ROW,
+          value: followed.latest.filter((t) => !isReply(t) && isFresh(t.lastPostedAt, now)).length,
+        },
+        {
+          ...REPLY_ROW,
+          value: followed.latest.filter((t) => isReply(t) && isFresh(t.lastPostedAt, now)).length,
+        },
+      ]),
     ],
   };
 }

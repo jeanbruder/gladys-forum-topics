@@ -6,6 +6,7 @@ import { ForumError, authHeaders, fetchFollowed, fetchPostExcerpt } from '../src
 import { MAX_EVENTS_PER_CHECK, UPDATED_TOPIC_TRIGGER, ForumWatcher } from '../src/watcher.js';
 import { buildFollowedContent, createWidgets } from '../src/widgets.js';
 import { normalizeConfig } from '../src/config.js';
+import { emptyState } from '../src/state.js';
 import { NOW, followed, tmpStore, topic } from './helpers.js';
 
 const base = {
@@ -346,4 +347,38 @@ test('the followed widget triggers a check on a cold start', async () => {
   });
   const content = await widgets.followed_topics.get({ settings: {} });
   assert.equal(content.components[0].type, 'card-list');
+});
+
+test('a new topic and a reply are told apart, with the same colors and icons in the summary', () => {
+  const state = {
+    ...emptyState(),
+    followed: {
+      ...emptyState().followed,
+      latest: [
+        followed(1, 1, { author: 'alice' }), // no reply yet: a new topic
+        followed(2, 6, { lastPoster: 'bob', category: 'Général' }), // a reply
+        followed(3, 4, { lastPostedAt: new Date(NOW - 5 * 86_400_000).toISOString() }), // old reply
+      ],
+    },
+  };
+  const content = buildFollowedContent({ config: normalizeConfig(base), state, now: NOW });
+  assert.deepEqual(validateWidgetContent(content), []);
+  const [list, summary] = content.components;
+
+  const [fresh, reply, old] = list.items;
+  assert.equal(fresh.badge.text.fr, 'Nouveau');
+  assert.equal(fresh.badge.color, 'info');
+  assert.equal(reply.badge.text.fr, 'Réponse');
+  assert.equal(reply.badge.color, 'success');
+  assert.equal(reply.subtitle.fr, 'Réponse de bob · Général');
+  assert.equal(reply.subtitle.en, 'Reply by bob · Général');
+  assert.equal(old.badge, undefined, 'older than a day: no badge');
+
+  assert.equal(summary.type, 'status');
+  const [newRow, replyRow] = summary.items;
+  assert.deepEqual([newRow.icon, newRow.color, newRow.value], ['plus-circle', 'info', 1]);
+  assert.deepEqual(
+    [replyRow.icon, replyRow.color, replyRow.value],
+    ['corner-down-right', 'success', 1],
+  );
 });
