@@ -68,6 +68,24 @@
       "default": "https://community.gladysassistant.com"
     },
     {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Topic language",
+        "fr": "Langue des sujets"
+      },
+      "description": {
+        "en": "For a multilingual Discourse forum: language of the titles and excerpts. With a linked account, followed topics use the language of your forum profile.",
+        "fr": "Pour un forum Discourse multilingue : langue des titres et extraits. Avec un compte relié, les sujets suivis utilisent la langue de votre profil du forum."
+      },
+      "required": false,
+      "default": "fr",
+      "options": [
+        { "value": "fr", "label": { "en": "French", "fr": "Français" } },
+        { "value": "en", "label": { "en": "English", "fr": "Anglais" } }
+      ]
+    },
+    {
       "key": "poll_interval_minutes",
       "type": "number",
       "label": {

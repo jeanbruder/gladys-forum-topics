@@ -43,7 +43,7 @@ export function parseForumUrl(raw) {
 }
 
 async function fetchText(url, fetchImpl, accept, headers = {}) {
-  const authenticated = Object.keys(headers).length > 0;
+  const authenticated = Object.keys(headers).some((name) => name.endsWith('Api-Key'));
   let response;
   try {
     response = await fetchImpl(url, {
@@ -98,6 +98,19 @@ export function authHeaders(config) {
     : { 'User-Api-Key': config.api_key };
 }
 
+/**
+ * A multilingual Discourse translates titles and posts for anonymous visitors: without a
+ * requested language it serves its default one. Ask for ours, by header and `tl` parameter.
+ * (With an API key, the language of the forum account applies instead.)
+ */
+function localized(url, language) {
+  if (!language) return { url, headers: {} };
+  return {
+    url: `${url}${url.includes('?') ? '&' : '?'}tl=${language}`,
+    headers: { 'Accept-Language': language },
+  };
+}
+
 const toIso = (value) => {
   const time = Date.parse(value);
   return Number.isNaN(time) ? '' : new Date(time).toISOString();
@@ -113,15 +126,17 @@ function discourseBase(url) {
 /** Category id -> name, fetched at most once an hour; best effort. */
 const categoryCache = new Map();
 
-async function discourseCategories(base, fetchImpl, now) {
-  const cached = categoryCache.get(base);
+async function discourseCategories(base, fetchImpl, now, language) {
+  const cacheKey = `${base}|${language ?? ''}`;
+  const cached = categoryCache.get(cacheKey);
   if (cached && now - cached.at < CATEGORY_CACHE_MS) {
     return cached.names;
   }
   const names = new Map(cached?.names ?? []);
   try {
+    const request = localized(`${base}/categories.json`, language);
     const data = JSON.parse(
-      await fetchText(`${base}/categories.json`, fetchImpl, 'application/json'),
+      await fetchText(request.url, fetchImpl, 'application/json', request.headers),
     );
     const walk = (list) => {
       for (const category of list ?? []) {
@@ -133,7 +148,7 @@ async function discourseCategories(base, fetchImpl, now) {
   } catch {
     // Categories are decoration: a failure must not hide the topics.
   }
-  categoryCache.set(base, { at: now, names });
+  categoryCache.set(cacheKey, { at: now, names });
   return names;
 }
 
@@ -174,10 +189,14 @@ function mapTopics(data, categories, base) {
  * Read the latest topics of a Discourse forum, newest created first.
  * @param {string} forumUrl base URL of the forum
  */
-export async function fetchDiscourse(forumUrl, { fetchImpl = fetch, now = Date.now() } = {}) {
+export async function fetchDiscourse(
+  forumUrl,
+  { fetchImpl = fetch, now = Date.now(), language } = {},
+) {
   const base = discourseBase(parseForumUrl(forumUrl));
-  const data = await fetchJson(`${base}/latest.json?order=created`, fetchImpl);
-  const categories = await discourseCategories(base, fetchImpl, now);
+  const request = localized(`${base}/latest.json?order=created`, language);
+  const data = await fetchJson(request.url, fetchImpl, request.headers);
+  const categories = await discourseCategories(base, fetchImpl, now, language);
   return mapTopics(data, categories, base).sort(
     (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
   );
@@ -197,7 +216,7 @@ export async function fetchFollowed(config, { fetchImpl = fetch, now = Date.now(
     throw new ForumError('An API key is only sent over https: use an https forum URL');
   }
   const base = discourseBase(url);
-  const categories = await discourseCategories(base, fetchImpl, now);
+  const categories = await discourseCategories(base, fetchImpl, now, config.language);
 
   let lists;
   try {
@@ -224,17 +243,20 @@ export async function fetchFollowed(config, { fetchImpl = fetch, now = Date.now(
 }
 
 /**
- * Author and excerpt of the last reply of a topic. Best effort: null on any failure.
+ * Author and excerpt of the post number `postsCount` of a topic (the last reply, or 1). Best effort: null on any failure.
  * @param {{ id: string, url: string, postsCount: number }} topic
  */
 export async function fetchPostExcerpt(config, topic, { fetchImpl = fetch } = {}) {
   try {
     const base = discourseBase(parseForumUrl(config.forum_url));
-    const data = await fetchJson(
+    const request = localized(
       `${base}/t/${encodeURIComponent(topic.id)}/${topic.postsCount}.json`,
-      fetchImpl,
-      authHeaders(config),
+      config.language,
     );
+    const data = await fetchJson(request.url, fetchImpl, {
+      ...request.headers,
+      ...authHeaders(config),
+    });
     const post = (data?.post_stream?.posts ?? []).find((p) => p.post_number === topic.postsCount);
     if (!post) return null;
     return { author: post.username ?? '', excerpt: clip(toPlainText(post.cooked ?? ''), 300) };
@@ -342,7 +364,7 @@ export async function fetchFeed(feedUrl, { fetchImpl = fetch } = {}) {
 export function fetchTopics(config, options = {}) {
   return config.source_type === 'feed'
     ? fetchFeed(config.forum_url, options)
-    : fetchDiscourse(config.forum_url, options);
+    : fetchDiscourse(config.forum_url, { language: config.language, ...options });
 }
 
 /** Username of the account an API key belongs to (best effort: null on any failure). */

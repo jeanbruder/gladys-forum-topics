@@ -1,6 +1,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  fetchTopics,
   ForumError,
   fetchDiscourse,
   fetchFeed,
@@ -166,4 +167,23 @@ test('feed: an HTML page is refused', async () => {
     fetchFeed('https://f.test/', { fetchImpl: async () => text('<html><body>hi</body></html>') }),
     /Not an RSS/,
   );
+});
+
+test('discourse: the configured language is asked for, by header and parameter', async () => {
+  resetCategoryCache();
+  const calls = [];
+  const fetchImpl = async (url, options) => {
+    calls.push({ url: String(url), ...options });
+    return String(url).includes('categories') ? json(categories) : json(latest);
+  };
+  await fetchTopics(
+    { source_type: 'discourse', forum_url: 'https://forum.test', language: 'fr' },
+    { fetchImpl },
+  );
+  assert.equal(calls.length, 2);
+  for (const call of calls) {
+    assert.match(call.url, /[?&]tl=fr$/);
+    assert.equal(call.headers['Accept-Language'], 'fr');
+    assert.equal(call.redirect, 'follow', 'a language header is not a credential');
+  }
 });

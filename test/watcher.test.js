@@ -145,3 +145,27 @@ test('event payloads respect the SDK limits', () => {
   const data = toEventData(topic(1, 1, { title: 'x'.repeat(2000), excerpt: 'y'.repeat(5000) }));
   assert.ok(data.title.length <= 300 && data.excerpt.length <= 300);
 });
+
+test('a new topic without excerpt gets the one of its first post, anonymously', async () => {
+  const t = await setup([topic(1)]);
+  const asked = [];
+  t.watcher.excerptFetcher = async (config, target) => {
+    asked.push([config.api_key, target.postsCount]);
+    return { author: 'alice', excerpt: 'Bonjour à tous' };
+  };
+  t.setConfig({ forum_url: 'https://forum.test', api_key: 'secret' });
+  await t.watcher.check();
+  t.set([topic(2, 0.5), topic(1)]);
+  await t.watcher.check();
+  assert.equal(t.gladys.fake.sceneEvents[0].data.excerpt, 'Bonjour à tous');
+  assert.deepEqual(asked, [['', 1]]);
+});
+
+test('an unreadable first post does not block the new topic', async () => {
+  const t = await setup([topic(1)]);
+  t.watcher.excerptFetcher = async () => null;
+  await t.watcher.check();
+  t.set([topic(2, 0.5), topic(1)]);
+  assert.equal((await t.watcher.check()).announced, 1);
+  assert.equal(t.gladys.fake.sceneEvents[0].data.excerpt, '');
+});
