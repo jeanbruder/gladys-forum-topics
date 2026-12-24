@@ -19,6 +19,8 @@ Requires Gladys 5.1 or later.
    a few minutes is plenty.
 4. Save, then press **Check the forum now** to test the connection.
 
+On a multilingual Discourse forum, the **topic language** setting (French by default) applies to titles and excerpts.
+
 The forum must be public: private forums that require a login are not supported.
 
 ## Dashboard widget

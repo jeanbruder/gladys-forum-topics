@@ -22,6 +22,8 @@ Nécessite Gladys 5.1 ou plus récent.
 4. Enregistrez, puis cliquez sur **Vérifier le forum maintenant** pour tester
    la connexion.
 
+Sur un forum Discourse multilingue, la **langue des sujets** (français par défaut) s'applique aux titres et extraits.
+
 Le forum doit être public : les forums privés qui exigent une connexion ne sont
 pas pris en charge.
 

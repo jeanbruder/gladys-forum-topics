@@ -4,6 +4,15 @@ All notable changes to this integration are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- "Topic language" setting (French by default) for multilingual Discourse forums.
+
+### Fixed
+
+- Titles of a multilingual forum were received in English.
+- The excerpt of the "New forum topic" trigger was empty: it is now read from the first post.
+
 ## [1.3.0] - 2026-12-18
 
 ### Changed

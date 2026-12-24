@@ -3,6 +3,7 @@ export const DEFAULT_CONFIG = {
   source_type: 'discourse', // 'discourse' | 'feed'
   forum_url: 'https://community.gladysassistant.com',
   poll_interval_minutes: 5,
+  language: 'fr', // language asked to a multilingual Discourse forum: 'fr' | 'en'
   // Followed topics (Discourse only, needs a user API key).
   follow_enabled: false,
   api_key: '',
@@ -29,6 +30,7 @@ export function normalizeConfig(raw = {}) {
     poll_interval_minutes: Number.isFinite(minutes)
       ? Math.min(MAX_INTERVAL_MINUTES, Math.max(MIN_INTERVAL_MINUTES, Math.round(minutes)))
       : DEFAULT_CONFIG.poll_interval_minutes,
+    language: raw.language === 'en' ? 'en' : 'fr',
     follow_enabled: raw.follow_enabled === true || raw.follow_enabled === 'true',
     api_key: text(raw.api_key),
     api_username: username(raw.api_username),

@@ -208,8 +208,12 @@ export class ForumWatcher {
         }
       }
       for (const topic of toAnnounce) {
+        const excerpt = topic.excerpt || (await this.#firstPostExcerpt(config, topic));
         try {
-          await this.gladys.publishSceneEvent(NEW_TOPIC_TRIGGER, toEventData(topic));
+          await this.gladys.publishSceneEvent(
+            NEW_TOPIC_TRIGGER,
+            toEventData({ ...topic, excerpt }),
+          );
           seen.add(topic.id);
           announced.push(topic);
         } catch (err) {
@@ -238,6 +242,19 @@ export class ForumWatcher {
       this.gladys.requestWidgetRefresh(WIDGET_KEY);
     }
     return { ok: true, baseline: !wasBaselined, announced: announced.length };
+  }
+
+  /**
+   * Discourse topic lists carry no excerpt (pinned topics aside): read the first post.
+   * Anonymous on purpose: the topic is public and the configured language then applies.
+   */
+  async #firstPostExcerpt(config, topic) {
+    if (config.source_type !== 'discourse') return '';
+    const post = await this.excerptFetcher(
+      { ...config, api_key: '', api_username: '' },
+      { ...topic, postsCount: 1 },
+    ).catch(() => null);
+    return post?.excerpt ?? '';
   }
 
   /**
